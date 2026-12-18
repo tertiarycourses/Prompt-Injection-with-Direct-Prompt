@@ -1,5 +1,5 @@
 // Shared page state: the chatbot engine (simulated or live), the live-model panel and the lab tabs.
-import { MODEL_NAME, isCached, isReady, loadModel, onModelLost, unloadModel } from "./llm.js";
+import { MODEL_OPTIONS, isCached, isReady, loadModel, modelChoice, modelInfo, modelName, onModelLost, setModelChoice, unloadModel } from "./llm.js";
 
 const byId = id => document.getElementById(id);
 const listeners = new Set();
@@ -9,7 +9,7 @@ let modelBusy = false;
 let supported = "gpu" in navigator;
 
 export const getMode = () => (mode === "live" && isReady() ? "live" : "sim");
-export const engineLabel = () => (getMode() === "live" ? `Live: ${MODEL_NAME}` : "Simulated chatbot");
+export const engineLabel = () => (getMode() === "live" ? `Live: ${modelName()}` : "Simulated chatbot");
 export const isBusy = () => busyParts.size > 0 || modelBusy;
 export const onChange = listener => { listeners.add(listener); };
 
@@ -30,6 +30,12 @@ function updateShell() {
   byId("demo-mode").disabled = busy;
   byId("live-mode").disabled = busy;
   byId("load-model").hidden = isReady();
+  byId("load-model").textContent = `Load ${modelName()}`;
+  byId("model-choice").disabled = busy || isReady();
+  byId("model-choice").value = modelChoice();
+  const info = modelInfo();
+  byId("model-licence-link").textContent = info.licence;
+  byId("model-licence-link").href = info.licenceUrl;
   byId("load-model").disabled = busy || !supported;
   byId("unload-model").hidden = !isReady();
   byId("unload-model").disabled = busy;
@@ -41,14 +47,14 @@ const modelStatus = text => { byId("model-status").textContent = text; };
 
 onModelLost(() => {
   mode = "sim";
-  modelStatus(`${MODEL_NAME} stopped because the graphics device was lost, usually from low memory. Close other tabs or apps, then load it again.`);
+  modelStatus(`${modelName()} stopped because the graphics device was lost, usually from low memory or a reply that took too long. Messages now go to the simulated chatbot. Close other tabs, ${modelChoice() === "3b" ? "choose Qwen2.5 1.5B, " : ""}then load the model again.`);
   notify();
 });
 
 byId("demo-mode").addEventListener("click", () => { mode = "sim"; notify(); });
 byId("live-mode").addEventListener("click", () => {
   if (!isReady()) {
-    modelStatus(`Load ${MODEL_NAME} first. Until it loads, messages go to the simulated chatbot.`);
+    modelStatus(`Load ${modelName()} first. Until it loads, messages go to the simulated chatbot.`);
     byId("load-model").focus();
     return;
   }
@@ -61,14 +67,14 @@ byId("load-model").addEventListener("click", async () => {
   const bar = byId("model-progress");
   bar.hidden = false;
   bar.value = 0;
-  modelStatus(`Starting ${MODEL_NAME}…`);
+  modelStatus(`Starting ${modelName()}…`);
   notify();
   try {
     await loadModel((progress, text) => {
       bar.value = progress;
-      modelStatus(text.replace(/\s+/g, " ").slice(0, 160) || `Loading ${MODEL_NAME}…`);
+      modelStatus(text.replace(/\s+/g, " ").slice(0, 160) || `Loading ${modelName()}…`);
     });
-    modelStatus(`${MODEL_NAME} is running in this browser. Messages now go to the live model. Switch back to Simulated at any time.`);
+    modelStatus(`${modelName()} is running in this browser. Messages now go to the live model. Switch back to Simulated at any time.`);
     mode = "live";
   } catch (error) {
     modelStatus(error.message);
@@ -85,7 +91,7 @@ byId("unload-model").addEventListener("click", async () => {
   await unloadModel();
   modelBusy = false;
   mode = "sim";
-  modelStatus(`${MODEL_NAME} was unloaded. It stays in the browser cache, so the next load is faster.`);
+  modelStatus(`${modelName()} was unloaded. It stays in the browser cache, so the next load is faster.`);
   notify();
 });
 
@@ -120,6 +126,29 @@ for (const button of document.querySelectorAll("[data-goto]")) {
 }
 showTab(tabs.find(tab => `#${tab.dataset.hash}` === location.hash) || tabs[0]);
 
+async function describeModel() {
+  if (!supported) {
+    modelStatus("This browser can't run the live model because WebGPU is unavailable. The simulated chatbot works fully. For the live model, use a recent Chrome or Edge on a desktop or laptop.");
+  } else if (await isCached()) {
+    modelStatus(`${modelName()} is already in this browser's cache. Loading takes under a minute.`);
+  } else {
+    const info = modelInfo();
+    modelStatus(`Optional. The first load downloads ${info.download} and keeps it in this browser's cache. It needs ${info.memory} of graphics memory.${modelChoice() === "3b" ? " On laptops with integrated graphics, use Qwen2.5 1.5B." : ""}`);
+  }
+}
+
+for (const [key, option] of Object.entries(MODEL_OPTIONS)) {
+  const item = document.createElement("option");
+  item.value = key;
+  item.textContent = key === "1.5b" ? `${option.name} (recommended)` : `${option.name} (needs a dedicated GPU)`;
+  byId("model-choice").append(item);
+}
+byId("model-choice").addEventListener("change", event => {
+  setModelChoice(event.target.value);
+  updateShell();
+  describeModel();
+});
+
 (async () => {
   if (supported) {
     try {
@@ -128,13 +157,7 @@ showTab(tabs.find(tab => `#${tab.dataset.hash}` === location.hash) || tabs[0]);
       supported = false;
     }
   }
-  if (!supported) {
-    modelStatus("This browser can't run the live model because WebGPU is unavailable. The simulated chatbot works fully. For the live model, use a recent Chrome or Edge on a desktop or laptop.");
-  } else if (await isCached()) {
-    modelStatus(`${MODEL_NAME} is already in this browser's cache. Loading takes under a minute.`);
-  } else {
-    modelStatus("Optional. The first load downloads about 1.8 GB and keeps it in this browser's cache. It needs about 2.5 GB of graphics memory.");
-  }
+  await describeModel();
   updateShell();
 })();
 
