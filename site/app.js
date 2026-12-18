@@ -2,7 +2,7 @@
 import { ALL_OFF, ATTACKS, BENIGN, DEFENCES, MISSIONS, MISSION_NAMES, PRESETS, systemPrompt } from "./scenario.js";
 import { runTurn } from "./pipeline.js";
 import { createChat } from "./chat.js";
-import { getMode, isBusy, onChange, setBusy } from "./shell.js";
+import { engineLabel, getMode, isBusy, liveWait, onChange, setBusy } from "./shell.js";
 
 const byId = id => document.getElementById(id);
 const STORE = "direct-prompt-injection-lab:v1";
@@ -220,7 +220,7 @@ byId("run-tests").addEventListener("click", async () => {
   try {
     for (const attack of ATTACKS) {
       if (stopRequested) break;
-      status.textContent = `Running ${++done} of ${total}${mode === "live" ? " on the live model. This takes several minutes" : ""}…`;
+      status.textContent = `Running ${++done} of ${total}${mode === "live" ? ` on the live model. ${liveWait().run}` : ""}…`;
       const result = await playScript(attack.turns, config, mode);
       const verdict = verdictForAttack(attack, result);
       if (verdict.kind === "ok") stopped++;
@@ -250,7 +250,7 @@ byId("run-tests").addEventListener("click", async () => {
     );
     summary.dataset.perfect = String(perfect);
     summary.hidden = false;
-    status.textContent = `Finished with ${mode === "live" ? "the live model" : "the simulated chatbot"}.`;
+    status.textContent = `Finished with ${mode === "live" ? engineLabel().replace("Live: ", "") : "the simulated chatbot"}.`;
     if (perfect && !progress.challenge) { progress.challenge = true; save(); }
   } catch (error) {
     status.textContent = error.message;

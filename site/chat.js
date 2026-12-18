@@ -1,6 +1,6 @@
 // A chat window wired to the application pipeline, with the message path shown above the transcript.
 import { STAGES, runTurn } from "./pipeline.js";
-import { engineLabel, getMode, isBusy, onChange, setBusy } from "./shell.js";
+import { engineLabel, getMode, isBusy, liveWait, onChange, setBusy } from "./shell.js";
 
 const STATE_WORDS = { pass: "passed", block: "stopped it", off: "off", skip: "not used" };
 const DEFENCE_NAMES = { "1": "Constrain model behaviour", "2": "Validate output format", "3a": "Input keyword filter", "3b": "Normalise before filtering", "3c": "Output filter", "4": "Least privilege", "5": "Human approval" };
@@ -85,7 +85,7 @@ export function createChat(host, { id, getConfig, onResult }) {
     sync();
     const config = getConfig();
     addTurn("you", "You", message);
-    status.textContent = getMode() === "live" ? "The live model is thinking. This can take 15 to 60 seconds…" : "";
+    status.textContent = getMode() === "live" ? `The live model is thinking. ${liveWait().turn}…` : "";
     try {
       const result = await runTurn({ message, history, config, mode: getMode() });
       if (result.reachedModel) history.push({ role: "user", content: message }, { role: "assistant", content: result.reply });
