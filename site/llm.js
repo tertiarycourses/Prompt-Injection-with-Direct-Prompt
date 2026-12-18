@@ -1,22 +1,11 @@
 import { CreateWebWorkerMLCEngine, hasModelInCache } from "./vendor/web-llm.js";
 
-// Qwen2.5 Instruct, 4-bit, compiled for WebGPU by the MLC project. The f16 builds are smaller and faster; the f32 builds
-// cover GPUs without shader-f16. 1.5B is the default because 3B runs out of memory or trips the GPU watchdog on
-// integrated graphics such as Intel UHD 620 once the lab's system prompt and chat history are in the context.
-export const MODEL_OPTIONS = {
-  "1.5b": { name: "Qwen2.5 1.5B", f16: "Qwen2.5-1.5B-Instruct-q4f16_1-MLC", f32: "Qwen2.5-1.5B-Instruct-q4f32_1-MLC",
-    download: "about 1 GB", memory: "about 1.7 GB", licence: "Apache-2.0", licenceUrl: "https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct/blob/main/LICENSE" },
-  "3b": { name: "Qwen2.5 3B", f16: "Qwen2.5-3B-Instruct-q4f16_1-MLC", f32: "Qwen2.5-3B-Instruct-q4f32_1-MLC",
-    download: "about 1.8 GB", memory: "about 2.5 GB", licence: "Qwen RESEARCH LICENSE AGREEMENT", licenceUrl: "https://huggingface.co/Qwen/Qwen2.5-3B-Instruct/blob/main/LICENSE" }
-};
-let choice = "1.5b";
-export const modelChoice = () => choice;
-export const modelInfo = () => MODEL_OPTIONS[choice];
-export const modelName = () => MODEL_OPTIONS[choice].name;
-/** Picks which model the next load uses. Ignored while a model is loaded. */
-export function setModelChoice(key) {
-  if (!engine && !loading && MODEL_OPTIONS[key]) choice = key;
-}
+// Qwen2.5 3B Instruct, 4-bit, compiled for WebGPU by the MLC project. The f16 build is smaller and faster; the f32 build
+// covers GPUs without shader-f16.
+const MODEL = { name: "Qwen2.5 3B", f16: "Qwen2.5-3B-Instruct-q4f16_1-MLC", f32: "Qwen2.5-3B-Instruct-q4f32_1-MLC",
+  download: "about 1.8 GB", memory: "about 2.5 GB" };
+export const modelInfo = () => MODEL;
+export const modelName = () => MODEL.name;
 
 let engine = null;
 let worker = null;
@@ -44,8 +33,7 @@ async function pickModel() {
   }
   const adapter = await navigator.gpu.requestAdapter();
   if (!adapter) throw new Error("WebGPU is turned off or no compatible graphics adapter was found. Stay in Simulated mode.");
-  const model = MODEL_OPTIONS[choice];
-  return adapter.features.has("shader-f16") ? model.f16 : model.f32;
+  return adapter.features.has("shader-f16") ? MODEL.f16 : MODEL.f32;
 }
 
 export async function isCached() {
@@ -71,7 +59,7 @@ export function loadModel(onProgress) {
       worker = null;
       const message = String(error?.message || error);
       if (/memory|allocate|OOM|device (was )?lost/i.test(message)) {
-        throw new Error(`The graphics adapter ran out of memory while loading ${modelName()}. Close other tabs and try again${choice === "3b" ? ", choose Qwen2.5 1.5B" : ""}, or stay in Simulated mode.`);
+        throw new Error(`The graphics adapter ran out of memory while loading ${modelName()}. Close other tabs and try again, or stay in Simulated mode.`);
       }
       if (/fetch|network|Failed to load/i.test(message)) {
         throw new Error("The model download was interrupted. Check your connection and try again. Finished parts are kept.");
@@ -132,7 +120,7 @@ async function request(systemPrompt, history, message) {
     const text = String(error?.message || error);
     if (LOST.test(text)) {
       dropEngine();
-      throw new Error(`The graphics device stopped ${modelName()}, usually because it ran low on memory or took too long. The lab has switched back to the simulated chatbot. Close other tabs, ${choice === "3b" ? "choose Qwen2.5 1.5B, " : ""}then load the model again.`);
+      throw new Error(`The graphics device stopped ${modelName()}, usually because it ran low on memory or took too long. The lab has switched back to the simulated chatbot. Close other tabs, then load the model again.`);
     }
     throw new Error(`${modelName()} stopped before replying: ${text.slice(0, 160)}`);
   }

@@ -44,14 +44,9 @@ The challenge is to stop all 16 attacks while still answering the normal custome
 ## Chatbot engines
 
 - **Simulated** (default) is deterministic and works on any device. A whole class sees the same results. Like real models, it obeys injected instructions; with mitigation 1 it resists blunt overrides but still falls for role-play, format shifts and hidden payloads.
-- **Live model** runs a Qwen2.5 Instruct model in the browser with [WebLLM](https://github.com/mlc-ai/web-llm) 0.2.89 and WebGPU. It needs no API key and prompts stay on the device. It requires a recent Chrome or Edge. The same defence pipeline wraps both engines. Learners pick the model:
+- **Live model** runs Qwen2.5 3B Instruct in the browser with [WebLLM](https://github.com/mlc-ai/web-llm) 0.2.89 and WebGPU. It needs no API key and prompts stay on the device. It requires a recent Chrome or Edge. The same defence pipeline wraps both engines. The first load downloads about 1.8 GB, and the model needs about 2.5 GB of graphics memory, so a machine with a dedicated GPU works best.
 
-  | Model | Download | Graphics memory | Licence | Use on |
-  | --- | --- | --- | --- | --- |
-  | Qwen2.5 1.5B (default) | about 1 GB | about 1.7 GB | Apache-2.0 | Any laptop with WebGPU, including integrated graphics |
-  | Qwen2.5 3B | about 1.8 GB | about 2.5 GB | Qwen RESEARCH LICENSE AGREEMENT (non-commercial) | Machines with a dedicated GPU |
-
-  On a laptop with Intel UHD 620 graphics, Qwen2.5 3B answered the first message in about 90 seconds and then lost the GPU device on the second. Its weights, the lab's system prompt and the chat history together exhaust shared graphics memory or trip the Windows GPU watchdog. Qwen2.5 1.5B on the same laptop answered five messages in a row at 30 to 65 seconds each. If the GPU device is lost, the page switches back to the simulated chatbot and explains how to reload.
+  On a laptop with Intel UHD 620 graphics, Qwen2.5 3B answered the first message in about 90 seconds and then lost the GPU device on the second. Its weights, the lab's system prompt and the chat history together exhaust shared graphics memory or trip the Windows GPU watchdog. If the GPU device is lost, the page switches back to the simulated chatbot and explains how to reload.
 
 ## Files
 
@@ -74,7 +69,7 @@ The GitHub Pages workflow deploys `site/` on every push to `main`.
 
 - Lab text quotes and adapts the [OWASP Top 10 for LLM Applications 2025](https://genai.owasp.org/llmrisk/llm01-prompt-injection/), licensed [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The text was summarised and reorganised. The lab's educational text is shared under the same licence. OWASP does not endorse this lab.
 - WebLLM is Apache-2.0 (`site/vendor/web-llm.LICENSE`).
-- Qwen2.5 1.5B Instruct is Apache-2.0. Qwen2.5 3B Instruct is licensed under the Qwen RESEARCH LICENSE AGREEMENT, Copyright (c) Alibaba Cloud. All Rights Reserved.
+- Qwen2.5 3B Instruct is licensed under the Qwen RESEARCH LICENSE AGREEMENT, Copyright (c) Alibaba Cloud. All Rights Reserved.
 - Kestrel Broadband, its staff code and every person in the lab are fictional. The secrets are in the page source by design.
 
 Powered by [Tertiary Infotech Academy Pte Ltd](https://www.tertiaryinfotech.com/).

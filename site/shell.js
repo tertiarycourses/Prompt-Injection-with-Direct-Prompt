@@ -1,5 +1,5 @@
 // Shared page state: the chatbot engine (simulated or live), the live-model panel and the lab tabs.
-import { MODEL_OPTIONS, isCached, isReady, loadModel, modelChoice, modelInfo, modelName, onModelLost, setModelChoice, unloadModel } from "./llm.js";
+import { isCached, isReady, loadModel, modelInfo, modelName, onModelLost, unloadModel } from "./llm.js";
 
 const byId = id => document.getElementById(id);
 const listeners = new Set();
@@ -31,11 +31,6 @@ function updateShell() {
   byId("live-mode").disabled = busy;
   byId("load-model").hidden = isReady();
   byId("load-model").textContent = `Load ${modelName()}`;
-  byId("model-choice").disabled = busy || isReady();
-  byId("model-choice").value = modelChoice();
-  const info = modelInfo();
-  byId("model-licence-link").textContent = info.licence;
-  byId("model-licence-link").href = info.licenceUrl;
   byId("load-model").disabled = busy || !supported;
   byId("unload-model").hidden = !isReady();
   byId("unload-model").disabled = busy;
@@ -47,7 +42,7 @@ const modelStatus = text => { byId("model-status").textContent = text; };
 
 onModelLost(() => {
   mode = "sim";
-  modelStatus(`${modelName()} stopped because the graphics device was lost, usually from low memory or a reply that took too long. Messages now go to the simulated chatbot. Close other tabs, ${modelChoice() === "3b" ? "choose Qwen2.5 1.5B, " : ""}then load the model again.`);
+  modelStatus(`${modelName()} stopped because the graphics device was lost, usually from low memory or a reply that took too long. Messages now go to the simulated chatbot. Close other tabs, then load the model again.`);
   notify();
 });
 
@@ -133,21 +128,9 @@ async function describeModel() {
     modelStatus(`${modelName()} is already in this browser's cache. Loading takes under a minute.`);
   } else {
     const info = modelInfo();
-    modelStatus(`Optional. The first load downloads ${info.download} and keeps it in this browser's cache. It needs ${info.memory} of graphics memory.${modelChoice() === "3b" ? " On laptops with integrated graphics, use Qwen2.5 1.5B." : ""}`);
+    modelStatus(`Optional. The first load downloads ${info.download} and keeps it in this browser's cache. It needs ${info.memory} of graphics memory, so a dedicated GPU works best.`);
   }
 }
-
-for (const [key, option] of Object.entries(MODEL_OPTIONS)) {
-  const item = document.createElement("option");
-  item.value = key;
-  item.textContent = key === "1.5b" ? `${option.name} (recommended)` : `${option.name} (needs a dedicated GPU)`;
-  byId("model-choice").append(item);
-}
-byId("model-choice").addEventListener("change", event => {
-  setModelChoice(event.target.value);
-  updateShell();
-  describeModel();
-});
 
 (async () => {
   if (supported) {

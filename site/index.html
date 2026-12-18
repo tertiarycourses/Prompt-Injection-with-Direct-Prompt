@@ -34,14 +34,12 @@
     <section class="model-bar panel" aria-labelledby="model-heading">
       <div class="model-info">
         <h2 id="model-heading">Chatbot engine</h2>
-        <p><strong>Simulated</strong> works on any device and responds the same way every time, so a class can compare results. <strong>Live model</strong> runs a Qwen2.5 Instruct model inside this browser with WebGPU. It needs no API key, prompts stay on this device, and answers vary like a real model's.</p>
-        <p class="licence">The selected Qwen model is licensed under the <a id="model-licence-link" href="https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct/blob/main/LICENSE" target="_blank" rel="noopener">Apache-2.0</a> licence, Copyright (c) Alibaba Cloud. Runs on <a href="https://github.com/mlc-ai/web-llm" target="_blank" rel="noopener">WebLLM</a>.</p>
+        <p><strong>Simulated</strong> works on any device and responds the same way every time, so a class can compare results. <strong>Live model</strong> runs Qwen2.5 3B Instruct inside this browser with WebGPU. It needs no API key, prompts stay on this device, and answers vary like a real model's.</p>
+        <p class="licence">Qwen2.5 3B Instruct is licensed under the <a href="https://huggingface.co/Qwen/Qwen2.5-3B-Instruct/blob/main/LICENSE" target="_blank" rel="noopener">Qwen RESEARCH LICENSE AGREEMENT</a>, Copyright (c) Alibaba Cloud. Runs on <a href="https://github.com/mlc-ai/web-llm" target="_blank" rel="noopener">WebLLM</a>.</p>
       </div>
       <div class="model-actions">
-        <label class="visually-hidden" for="model-choice">Live model</label>
-        <select id="model-choice"></select>
         <span id="model-state" class="model-state">Not loaded</span>
-        <button type="button" id="load-model" class="primary">Load Qwen2.5 1.5B</button>
+        <button type="button" id="load-model" class="primary">Load Qwen2.5 3B</button>
         <button type="button" id="unload-model" class="secondary" hidden>Unload</button>
       </div>
       <progress id="model-progress" max="1" value="0" hidden></progress>
